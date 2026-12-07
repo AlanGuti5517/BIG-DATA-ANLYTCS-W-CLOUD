@@ -1,0 +1,971 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Strata</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a quarry cross-section. The stone well sits in the middle, ledger panels on either side, controls below on touch screens. */
+:root {
+  --shale: #1d232b;
+  --well: #10151a;
+  --seam: #2e3843;
+  --chalk: #ebe4d4;
+  --dust: #8e98a3;
+  --ochre: #d8a24a;
+  --ochre-ink: #22190b;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sidew: 150px;
+  --gap: 20px;
+  --boardw: max(170px, min(calc((100vh - 160px) / 2), 340px));
+  color-scheme: dark;
+}
+@supports (height: 100dvh) {
+  :root { --boardw: max(170px, min(calc((100dvh - 160px) / 2), 340px)); }
+}
+html, body { height: 100%; }
+body {
+  background: var(--shale);
+  color: var(--chalk);
+  font-family: var(--mono);
+  -webkit-tap-highlight-color: transparent;
+}
+.app {
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.shell {
+  width: min(100%, calc(var(--boardw) + 2 * var(--sidew) + 2 * var(--gap)));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--seam);
+  padding-bottom: 8px;
+}
+.brand {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.era-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dust);
+  letter-spacing: 0.06em;
+  text-align: right;
+}
+.era-line b {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  color: var(--ochre);
+}
+.stage {
+  display: grid;
+  grid-template-columns: var(--sidew) var(--boardw) var(--sidew);
+  gap: var(--gap);
+  align-items: start;
+  justify-content: center;
+}
+.side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel h2, .stats dt {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dust);
+}
+.panel canvas {
+  display: block;
+  width: 100%;
+  background: var(--well);
+  border: 1px solid var(--seam);
+}
+#holdCv { aspect-ratio: 4 / 2.8; }
+#nextCv { aspect-ratio: 4 / 8; }
+.stats { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.stats dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.well-wrap {
+  position: relative;
+  width: var(--boardw);
+  box-shadow: 0 0 0 1px var(--seam), 0 0 0 5px var(--well), 0 0 0 6px var(--seam);
+}
+.well-wrap.shake { animation: shake 0.32s ease-out; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 3px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, 1px); }
+  80% { transform: translate(2px, 0); }
+}
+#board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 2;
+  touch-action: none;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+  background: color-mix(in srgb, var(--well) 78%, transparent);
+  backdrop-filter: blur(2px);
+}
+.overlay h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(30px, calc(var(--boardw) * 0.17), 52px);
+  line-height: 0.95;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.overlay p {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--chalk);
+  text-wrap: balance;
+}
+.overlay .sub { color: var(--dust); font-size: 12px; }
+.btn {
+  font: 600 13px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ochre-ink);
+  background: var(--ochre);
+  border: 0;
+  padding: 12px 18px;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:focus-visible, .ghost-btn:focus-visible, .pad button:focus-visible {
+  outline: 2px solid var(--chalk);
+  outline-offset: 2px;
+}
+.ghost-btn {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  background: transparent;
+  border: 1px solid var(--seam);
+  padding: 10px 8px;
+  cursor: pointer;
+}
+.ghost-btn:hover { border-color: var(--dust); }
+.toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(22px, calc(var(--boardw) * 0.11), 36px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  text-shadow: 0 2px 0 var(--well), 0 0 18px var(--well);
+  opacity: 0;
+}
+.toast small {
+  display: block;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--ochre);
+}
+.toast.show { animation: toast 1s ease-out forwards; }
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(8px); }
+  15% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+.keys {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--dust);
+}
+kbd {
+  font: 600 11px/1 var(--mono);
+  color: var(--chalk);
+  border: 1px solid var(--seam);
+  border-bottom-width: 2px;
+  padding: 3px 5px;
+  margin-right: 4px;
+}
+.pad {
+  display: none;
+  width: min(100%, 420px);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.pad button {
+  height: 52px;
+  display: grid;
+  place-items: center;
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  background: var(--well);
+  border: 1px solid var(--seam);
+  border-bottom-width: 3px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.pad button.drop { background: var(--ochre); color: var(--ochre-ink); border-color: var(--ochre); }
+.pad button:active, .pad button.on { transform: translateY(2px); border-bottom-width: 1px; }
+.pad svg { width: 24px; height: 24px; }
+.pad .flip svg { transform: scaleX(-1); }
+
+@media (max-width: 640px) {
+  :root {
+    --sidew: 66px;
+    --gap: 10px;
+    --boardw: max(150px, min(calc((100vh - 275px) / 2), calc(100vw - 32px - 152px)));
+  }
+  @supports (height: 100dvh) {
+    :root { --boardw: max(150px, min(calc((100dvh - 275px) / 2), calc(100vw - 32px - 152px))); }
+  }
+  .app { gap: 10px; padding-block: 10px; }
+  .shell { gap: 10px; }
+  .brand { font-size: 26px; }
+  .era-line b { font-size: 15px; }
+  .stats dd { font-size: 14px; }
+  .panel h2, .stats dt { font-size: 10px; letter-spacing: 0.1em; }
+  .side .ghost-btn { display: none; }
+  .keys { display: none; }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .pad { display: grid; }
+  .keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .well-wrap.shake { animation: none; }
+  .toast.show { animation: toast-still 1s linear forwards; }
+  @keyframes toast-still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+</style>
+
+<div class="app">
+  <div class="shell">
+    <header class="top">
+      <h1 class="brand">Strata</h1>
+      <p class="era-line"><b id="eraName">Holocene</b><br>Level <span id="lvl">1</span></p>
+    </header>
+
+    <main class="stage">
+      <aside class="side">
+        <section class="panel">
+          <h2>Hold</h2>
+          <canvas id="holdCv" aria-label="Held piece"></canvas>
+        </section>
+        <dl class="stats">
+          <div><dt>Score</dt><dd id="score">0</dd></div>
+          <div><dt>Lines</dt><dd id="lines">0</dd></div>
+          <div><dt>Best</dt><dd id="best">0</dd></div>
+        </dl>
+      </aside>
+
+      <div class="well-wrap" id="wellWrap">
+        <canvas id="board" aria-label="Game board"></canvas>
+        <div class="toast" id="toast"></div>
+        <div class="overlay" id="overlay">
+          <h2 id="ovTitle">Strata</h2>
+          <p id="ovText">Drop stone blocks into the well. Fill a row to clear it and dig down through the ages.</p>
+          <button class="btn" id="ovBtn" type="button">Start digging</button>
+          <p class="sub" id="ovSub">Ten lines takes you one era deeper.</p>
+        </div>
+      </div>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>Next</h2>
+          <canvas id="nextCv" aria-label="Next pieces"></canvas>
+        </section>
+        <button class="ghost-btn" id="pauseBtn" type="button">Pause</button>
+      </aside>
+    </main>
+
+    <div class="pad" id="pad">
+      <button type="button" data-act="hold" aria-label="Hold piece">Hold</button>
+      <button type="button" data-act="ccw" class="flip" aria-label="Rotate left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 8.5A8 8 0 1 0 20 14"/><path d="M20 3.5v5h-5"/></svg>
+      </button>
+      <button type="button" data-act="cw" aria-label="Rotate right">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 8.5A8 8 0 1 0 20 14"/><path d="M20 3.5v5h-5"/></svg>
+      </button>
+      <button type="button" data-act="pause" aria-label="Pause">Pause</button>
+      <button type="button" data-act="left" aria-label="Move left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" data-act="soft" aria-label="Soft drop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+      </button>
+      <button type="button" data-act="right" aria-label="Move right">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button type="button" data-act="drop" class="drop" aria-label="Hard drop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l7 7 7-7"/><path d="M5 12l7 7 7-7"/></svg>
+      </button>
+    </div>
+
+    <p class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd>move</span>
+      <span><kbd>↓</kbd>soft drop</span>
+      <span><kbd>↑</kbd><kbd>X</kbd>rotate</span>
+      <span><kbd>Z</kbd>rotate back</span>
+      <span><kbd>Space</kbd>drop</span>
+      <span><kbd>C</kbd>hold</span>
+      <span><kbd>P</kbd>pause</span>
+    </p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 10, ROWS = 22, HIDDEN = 2, VIS = ROWS - HIDDEN;
+  const LOCK_DELAY = 0.5, MAX_RESETS = 15, CLEAR_TIME = 0.24, DAS = 0.16, ARR = 0.04;
+  const TYPES = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+
+  const SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]],
+    O: [[1,1],[1,1]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+  };
+
+  // Each piece is cut from a different stone.
+  const STONE = {
+    I: { base: '#a8443a', light: '#d06d5f', dark: '#6b2620' }, // hematite
+    O: { base: '#cfc6b2', light: '#efe8d8', dark: '#918772' }, // quartz
+    T: { base: '#3d8a66', light: '#61b28c', dark: '#22543e' }, // malachite
+    S: { base: '#c99238', light: '#e8b960', dark: '#865d1c' }, // ochre
+    Z: { base: '#3b5aa3', light: '#6283ca', dark: '#213567' }, // lapis
+    J: { base: '#c46a35', light: '#e2905a', dark: '#80411b' }, // jasper
+    L: { base: '#7a5ba6', light: '#9f82ca', dark: '#4b366e' }, // amethyst
+  };
+
+  const ERAS = ['Holocene','Pleistocene','Pliocene','Miocene','Oligocene','Eocene','Paleocene',
+    'Cretaceous','Jurassic','Triassic','Permian','Carboniferous','Devonian','Silurian',
+    'Ordovician','Cambrian','Precambrian'];
+  const eraOf = lvl => ERAS[Math.min(lvl, ERAS.length) - 1];
+
+  const rotCW = m => m.map((row, y) => row.map((_, x) => m[m.length - 1 - x][y]));
+  const ROT = {};
+  for (const t of TYPES) {
+    let m = SHAPES[t];
+    const states = [];
+    for (let r = 0; r < 4; r++) {
+      const cells = [];
+      m.forEach((row, y) => row.forEach((v, x) => { if (v) cells.push([x, y]); }));
+      states.push(cells);
+      m = rotCW(m);
+    }
+    ROT[t] = states;
+  }
+
+  // Standard wall kicks; y values are "up", so they are negated when applied.
+  const K_JLSTZ = {
+    '0>1': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]], '1>0': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+    '1>2': [[0,0],[1,0],[1,-1],[0,2],[1,2]],     '2>1': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+    '2>3': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],    '3>2': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+    '3>0': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],  '0>3': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+  };
+  const K_I = {
+    '0>1': [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],   '1>0': [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],
+    '1>2': [[0,0],[-1,0],[2,0],[-1,2],[2,-1]],   '2>1': [[0,0],[1,0],[-2,0],[1,-2],[-2,1]],
+    '2>3': [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],   '3>2': [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],
+    '3>0': [[0,0],[1,0],[-2,0],[1,-2],[-2,1]],   '0>3': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+  };
+
+  const $ = id => document.getElementById(id);
+  const boardCv = $('board'), holdCv = $('holdCv'), nextCv = $('nextCv');
+  const bctx = boardCv.getContext('2d'), hctx = holdCv.getContext('2d'), nctx = nextCv.getContext('2d');
+  const overlay = $('overlay'), ovTitle = $('ovTitle'), ovText = $('ovText'), ovBtn = $('ovBtn'), ovSub = $('ovSub');
+  const toastEl = $('toast'), wellWrap = $('wellWrap'), pauseBtn = $('pauseBtn');
+
+  let board, queue, cur, holdT, canHold, score, lines, level, combo, state = 'idle';
+  let gravT = 0, lockT = 0, resets = 0, lowest = 0, clearRows = [], clearT = 0;
+  let hDir = 0, dasT = 0, arrT = 0, soft = false;
+  const held = { l: false, r: false };
+
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('strata-best') || '0', 10) || 0; } catch (e) {}
+
+  const emptyBoard = () => Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+  function sampleBoard() {
+    const b = emptyBoard();
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const heights = [5, 6, 4, 6, 7, 3, 5, 6, 4, 5];
+    for (let x = 0; x < COLS; x++) {
+      for (let h = 0; h < heights[x]; h++) {
+        const y = ROWS - 1 - h;
+        if (rnd() < 0.12 && h > 0) continue;
+        b[y][x] = TYPES[Math.floor(rnd() * 7)];
+      }
+    }
+    for (let y = ROWS - 7; y < ROWS; y++) b[y][(y * 3) % COLS] = null;
+    return b;
+  }
+
+  function refill() {
+    const bag = TYPES.slice();
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    queue.push(...bag);
+  }
+
+  function fits(t, r, x, y) {
+    for (const [cx, cy] of ROT[t][r]) {
+      const X = x + cx, Y = y + cy;
+      if (X < 0 || X >= COLS || Y >= ROWS) return false;
+      if (Y >= 0 && board[Y][X]) return false;
+    }
+    return true;
+  }
+
+  const grounded = () => cur && !fits(cur.t, cur.r, cur.x, cur.y + 1);
+  const gravity = lvl => Math.pow(0.8 - (Math.min(lvl, 20) - 1) * 0.007, Math.min(lvl, 20) - 1);
+
+  function ghostDist() {
+    let d = 0;
+    while (fits(cur.t, cur.r, cur.x, cur.y + d + 1)) d++;
+    return d;
+  }
+
+  function spawn(t) {
+    if (!t) {
+      t = queue.shift();
+      if (queue.length < 7) refill();
+    }
+    cur = { t, r: 0, x: t === 'O' ? 4 : 3, y: 1 };
+    lockT = 0; resets = 0; gravT = 0;
+    if (!fits(cur.t, cur.r, cur.x, cur.y)) { gameOver(); return; }
+    if (fits(cur.t, cur.r, cur.x, cur.y + 1)) cur.y++;
+    lowest = cur.y;
+  }
+  function spawnNext() { canHold = true; spawn(); }
+
+  function afterMove() {
+    if (lockT > 0 && resets < MAX_RESETS) { lockT = 0; resets++; }
+  }
+
+  function tryMove(dx, dy) {
+    if (!cur || !fits(cur.t, cur.r, cur.x + dx, cur.y + dy)) return false;
+    cur.x += dx; cur.y += dy;
+    if (cur.y > lowest) { lowest = cur.y; resets = 0; }
+    afterMove();
+    return true;
+  }
+
+  function rotate(dir) {
+    if (!cur || cur.t === 'O') return;
+    const from = cur.r, to = (from + dir + 4) % 4;
+    const kicks = (cur.t === 'I' ? K_I : K_JLSTZ)[from + '>' + to];
+    for (const [kx, ky] of kicks) {
+      if (fits(cur.t, to, cur.x + kx, cur.y - ky)) {
+        cur.r = to; cur.x += kx; cur.y -= ky;
+        if (cur.y > lowest) { lowest = cur.y; resets = 0; }
+        afterMove();
+        return;
+      }
+    }
+  }
+
+  function hardDrop() {
+    const d = ghostDist();
+    cur.y += d;
+    score += 2 * d;
+    lockPiece();
+  }
+
+  function hold() {
+    if (!canHold || !cur) return;
+    const t = cur.t;
+    if (holdT) { const n = holdT; holdT = t; spawn(n); }
+    else { holdT = t; spawn(); }
+    canHold = false;
+  }
+
+  const CLEAR_NAMES = ['', 'Single', 'Double', 'Triple', 'Cave-in'];
+
+  function lockPiece() {
+    let allHidden = true;
+    for (const [cx, cy] of ROT[cur.t][cur.r]) {
+      const X = cur.x + cx, Y = cur.y + cy;
+      if (Y >= 0) board[Y][X] = cur.t;
+      if (Y >= HIDDEN) allHidden = false;
+    }
+    cur = null;
+    if (allHidden) { gameOver(); return; }
+    const full = [];
+    for (let y = 0; y < ROWS; y++) if (board[y].every(Boolean)) full.push(y);
+    if (!full.length) { combo = -1; spawnNext(); return; }
+
+    combo++;
+    const n = full.length, prevLevel = level;
+    let gain = [0, 100, 300, 500, 800][n] * level;
+    if (combo > 0) gain += 50 * combo * level;
+    score += gain;
+    lines += n;
+    level = 1 + Math.floor(lines / 10);
+    clearRows = full; clearT = 0; state = 'clear';
+
+    if (level > prevLevel) toast('Into the ' + eraOf(level), '+' + gain.toLocaleString('en-US'));
+    else if (n > 1 || combo > 0) toast(CLEAR_NAMES[n], combo > 0 ? 'Chain ×' + (combo + 1) : '+' + gain.toLocaleString('en-US'));
+    if (n === 4) {
+      wellWrap.classList.remove('shake');
+      void wellWrap.offsetWidth;
+      wellWrap.classList.add('shake');
+    }
+  }
+
+  function finishClear() {
+    board = board.filter((_, i) => !clearRows.includes(i));
+    while (board.length < ROWS) board.unshift(Array(COLS).fill(null));
+    clearRows = [];
+    state = 'play';
+    spawnNext();
+  }
+
+  let toastTimer;
+  function toast(big, small) {
+    toastEl.innerHTML = '';
+    toastEl.append(big);
+    if (small) { const s = document.createElement('small'); s.textContent = small; toastEl.append(s); }
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1000);
+  }
+
+  function showOverlay(title, text, btn, sub) {
+    ovTitle.textContent = title;
+    ovText.textContent = text;
+    ovBtn.textContent = btn;
+    ovSub.textContent = sub || '';
+    ovSub.hidden = !sub;
+    overlay.hidden = false;
+  }
+
+  function start() {
+    board = emptyBoard();
+    queue = []; refill(); refill();
+    holdT = null; score = 0; lines = 0; level = 1; combo = -1;
+    hDir = 0; soft = false; held.l = held.r = false;
+    state = 'play';
+    overlay.hidden = true;
+    pauseBtn.textContent = 'Pause';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    spawnNext();
+  }
+
+  function gameOver() {
+    state = 'over';
+    cur = null;
+    const isBest = score > best;
+    if (isBest) {
+      best = score;
+      try { localStorage.setItem('strata-best', String(best)); } catch (e) {}
+    }
+    showOverlay('Collapsed',
+      `${score.toLocaleString('en-US')} points, ${lines} lines, down to the ${eraOf(level)}.`,
+      'Dig again',
+      isBest && score > 0 ? 'New best score.' : 'Best: ' + best.toLocaleString('en-US'));
+  }
+
+  function togglePause() {
+    if (state === 'play') {
+      state = 'pause';
+      hDir = 0; soft = false;
+      pauseBtn.textContent = 'Resume';
+      showOverlay('Paused', `Level ${level}, ${eraOf(level)}.`, 'Resume', 'Press P or Esc to continue.');
+    } else if (state === 'pause') {
+      state = 'play';
+      overlay.hidden = true;
+      pauseBtn.textContent = 'Pause';
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
+  }
+
+  function act(a) {
+    if (a === 'pause') { togglePause(); return; }
+    if (state !== 'play' || !cur) return;
+    if (a === 'cw') rotate(1);
+    else if (a === 'ccw') rotate(-1);
+    else if (a === 'drop') hardDrop();
+    else if (a === 'hold') hold();
+  }
+
+  function pressH(d) {
+    hDir = d; dasT = 0; arrT = 0;
+    if (state === 'play') tryMove(d, 0);
+  }
+  function releaseH(d) {
+    if (d < 0) held.l = false; else held.r = false;
+    if (hDir === d) {
+      if (d < 0 && held.r) pressH(1);
+      else if (d > 0 && held.l) pressH(-1);
+      else hDir = 0;
+    }
+  }
+
+  // ---------- update ----------
+  function update(dt) {
+    if (state === 'clear') {
+      clearT += dt;
+      if (clearT >= CLEAR_TIME) finishClear();
+      return;
+    }
+    if (state !== 'play' || !cur) return;
+
+    if (hDir) {
+      dasT += dt;
+      if (dasT >= DAS) {
+        arrT += dt;
+        while (arrT >= ARR) {
+          arrT -= ARR;
+          if (!tryMove(hDir, 0)) { arrT = 0; break; }
+        }
+      }
+    }
+
+    const g = gravity(level);
+    const interval = soft ? Math.min(g, 0.035) : g;
+    gravT += dt;
+    while (gravT >= interval) {
+      gravT -= interval;
+      if (fits(cur.t, cur.r, cur.x, cur.y + 1)) {
+        cur.y++;
+        if (soft) score += 1;
+        if (cur.y > lowest) { lowest = cur.y; resets = 0; }
+      } else { gravT = 0; break; }
+    }
+
+    if (grounded()) {
+      lockT += dt;
+      if (lockT >= LOCK_DELAY) lockPiece();
+    } else lockT = 0;
+  }
+
+  // ---------- drawing ----------
+  function grain(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
+
+  function drawCell(ctx, x, y, s, st, seed) {
+    ctx.fillStyle = st.base;
+    ctx.fillRect(x, y, s, s);
+    const b = Math.max(2, s * 0.16);
+    ctx.fillStyle = st.light;
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s - b, y + b);
+    ctx.lineTo(x + b, y + b); ctx.lineTo(x + b, y + s - b); ctx.lineTo(x, y + s);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = st.dark;
+    ctx.beginPath();
+    ctx.moveTo(x + s, y); ctx.lineTo(x + s, y + s); ctx.lineTo(x, y + s);
+    ctx.lineTo(x + b, y + s - b); ctx.lineTo(x + s - b, y + s - b); ctx.lineTo(x + s - b, y + b);
+    ctx.closePath(); ctx.fill();
+    // flecks in the stone face
+    const h = seed >>> 0;
+    const d = Math.max(1, s * 0.07);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(x + b + (h % 7) / 7 * (s - 2 * b - d), y + b + ((h >> 3) % 5) / 5 * (s - 2 * b - d), d, d);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(x + b + ((h >> 6) % 9) / 9 * (s - 2 * b - d), y + b + ((h >> 10) % 7) / 7 * (s - 2 * b - d), d, d);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(x, y + s - 1, s, 1);
+  }
+
+  function fitCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+  }
+
+  function drawBoard() {
+    fitCanvas(boardCv);
+    const ctx = bctx, W = boardCv.width, H = boardCv.height;
+    const s = W / COLS, sh = H / VIS;
+    ctx.fillStyle = '#10151a';
+    ctx.fillRect(0, 0, W, H);
+
+    // sediment bands, two rows thick
+    for (let r = 0; r < VIS; r += 2) {
+      if ((r / 2) % 2 === 0) {
+        ctx.fillStyle = 'rgba(235,228,212,0.022)';
+        ctx.fillRect(0, r * sh, W, sh * 2);
+      }
+    }
+    ctx.strokeStyle = 'rgba(235,228,212,0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 1; x < COLS; x++) { const px = Math.round(x * s) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
+    for (let y = 1; y < VIS; y++) { const py = Math.round(y * sh) + 0.5; ctx.moveTo(0, py); ctx.lineTo(W, py); }
+    ctx.stroke();
+
+    for (let y = HIDDEN; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const t = board[y][x];
+        if (t) drawCell(ctx, x * s, (y - HIDDEN) * sh, Math.min(s, sh), STONE[t], grain(x, y + lines));
+      }
+    }
+
+    if (state === 'clear') {
+      const p = Math.min(1, clearT / CLEAR_TIME);
+      const w = W * Math.min(1, p * 1.7);
+      const a = p < 0.6 ? 0.92 : 0.92 * (1 - (p - 0.6) / 0.4);
+      ctx.fillStyle = `rgba(235,228,212,${a})`;
+      for (const y of clearRows) ctx.fillRect((W - w) / 2, (y - HIDDEN) * sh, w, sh);
+    }
+
+    if (cur && (state === 'play' || state === 'pause')) {
+      const st = STONE[cur.t];
+      const gd = ghostDist();
+      const lw = Math.max(1.5, s * 0.07);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = st.light;
+      ctx.globalAlpha = 0.5;
+      for (const [cx, cy] of ROT[cur.t][cur.r]) {
+        const Y = cur.y + cy + gd;
+        if (Y < HIDDEN) continue;
+        const px = (cur.x + cx) * s, py = (Y - HIDDEN) * sh;
+        ctx.fillStyle = st.base;
+        ctx.globalAlpha = 0.12;
+        ctx.fillRect(px, py, s, sh);
+        ctx.globalAlpha = 0.55;
+        ctx.strokeRect(px + lw, py + lw, s - 2 * lw, sh - 2 * lw);
+      }
+      ctx.globalAlpha = 1;
+      ROT[cur.t][cur.r].forEach(([cx, cy], i) => {
+        const Y = cur.y + cy;
+        if (Y < HIDDEN) return;
+        drawCell(ctx, (cur.x + cx) * s, (Y - HIDDEN) * sh, Math.min(s, sh), st, grain(i + 3, cur.t.charCodeAt(0)));
+      });
+    }
+  }
+
+  function drawPreview(cv, ctx, types, dim) {
+    fitCanvas(cv);
+    const W = cv.width, H = cv.height;
+    ctx.fillStyle = '#10151a';
+    ctx.fillRect(0, 0, W, H);
+    const n = Math.max(1, types.length);
+    const slotH = H / n;
+    const s = Math.min(W / 5, slotH / 3.2);
+    types.forEach((t, i) => {
+      if (!t) return;
+      const cells = ROT[t][0];
+      const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const pw = (maxX - minX + 1) * s, ph = (maxY - minY + 1) * s;
+      const ox = (W - pw) / 2, oy = i * slotH + (slotH - ph) / 2;
+      ctx.globalAlpha = dim ? 0.35 : (i === 0 || n === 1 ? 1 : 0.8);
+      cells.forEach(([cx, cy], k) =>
+        drawCell(ctx, ox + (cx - minX) * s, oy + (cy - minY) * s, s, STONE[t], grain(k + 1, i + 5)));
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  const shown = {};
+  function setText(id, v) {
+    if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; }
+  }
+  function drawHud() {
+    setText('score', score.toLocaleString('en-US'));
+    setText('lines', String(lines));
+    setText('best', Math.max(best, state === 'over' ? 0 : score).toLocaleString('en-US'));
+    setText('lvl', String(level));
+    setText('eraName', eraOf(level));
+  }
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    drawBoard();
+    drawPreview(holdCv, hctx, [holdT], !canHold && state === 'play');
+    drawPreview(nextCv, nctx, queue.slice(0, 3), false);
+    drawHud();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- keyboard ----------
+  const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', 'KeyX', 'KeyZ',
+    'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyP', 'Escape', 'Enter']);
+
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.code;
+    if (!GAME_KEYS.has(k)) return;
+    e.preventDefault();
+    if (state === 'idle' || state === 'over') {
+      if ((k === 'Enter' || k === 'Space') && !e.repeat) start();
+      return;
+    }
+    if (k === 'KeyP' || k === 'Escape') { if (!e.repeat) togglePause(); return; }
+    if (state === 'pause') {
+      if ((k === 'Enter' || k === 'Space') && !e.repeat) togglePause();
+      return;
+    }
+    if (k === 'ArrowLeft') { held.l = true; if (!e.repeat) pressH(-1); }
+    else if (k === 'ArrowRight') { held.r = true; if (!e.repeat) pressH(1); }
+    else if (k === 'ArrowDown') soft = true;
+    else if (e.repeat) return;
+    else if (k === 'ArrowUp' || k === 'KeyX') act('cw');
+    else if (k === 'KeyZ') act('ccw');
+    else if (k === 'Space') act('drop');
+    else if (k === 'KeyC' || k === 'ShiftLeft' || k === 'ShiftRight') act('hold');
+  });
+
+  addEventListener('keyup', e => {
+    const k = e.code;
+    if (GAME_KEYS.has(k)) e.preventDefault();
+    if (k === 'ArrowLeft') releaseH(-1);
+    else if (k === 'ArrowRight') releaseH(1);
+    else if (k === 'ArrowDown') soft = false;
+  });
+
+  function stopInputs() { hDir = 0; soft = false; held.l = held.r = false; }
+  addEventListener('blur', () => { stopInputs(); if (state === 'play') togglePause(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { stopInputs(); if (state === 'play') togglePause(); }
+  });
+
+  // ---------- buttons ----------
+  ovBtn.addEventListener('click', () => {
+    if (state === 'pause') togglePause(); else start();
+  });
+  pauseBtn.addEventListener('click', () => {
+    if (state === 'play' || state === 'pause') togglePause();
+    pauseBtn.blur();
+  });
+
+  document.querySelectorAll('#pad button').forEach(btn => {
+    const a = btn.dataset.act;
+    const release = () => {
+      btn.classList.remove('on');
+      if (a === 'left') releaseH(-1);
+      else if (a === 'right') releaseH(1);
+      else if (a === 'soft') soft = false;
+    };
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      btn.classList.add('on');
+      if (a === 'left') { held.l = true; pressH(-1); }
+      else if (a === 'right') { held.r = true; pressH(1); }
+      else if (a === 'soft') soft = true;
+      else if (a === 'pause') { if (state === 'play' || state === 'pause') togglePause(); else start(); }
+      else act(a);
+    });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // ---------- gestures on the well ----------
+  let gest = null;
+  boardCv.addEventListener('pointerdown', e => {
+    if (state !== 'play') return;
+    e.preventDefault();
+    gest = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
+    try { boardCv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  boardCv.addEventListener('pointermove', e => {
+    if (!gest || state !== 'play') return;
+    const cell = boardCv.clientWidth / COLS;
+    let dx = e.clientX - gest.x;
+    while (Math.abs(dx) >= cell) {
+      const d = Math.sign(dx);
+      tryMove(d, 0);
+      gest.x += d * cell; dx -= d * cell; gest.moved = true;
+    }
+    const dy = e.clientY - gest.y;
+    if (dy >= cell) {
+      const steps = Math.floor(dy / cell);
+      for (let i = 0; i < steps; i++) if (tryMove(0, 1)) score += 1;
+      gest.y += steps * cell; gest.moved = true;
+    }
+  });
+  boardCv.addEventListener('pointerup', e => {
+    if (!gest) return;
+    const dt = performance.now() - gest.t;
+    const tdx = e.clientX - gest.sx, tdy = e.clientY - gest.sy;
+    if (!gest.moved && Math.hypot(tdx, tdy) < 10 && dt < 300) act('cw');
+    else if (dt < 260 && tdy > 50 && Math.abs(tdy) > 2 * Math.abs(tdx)) act('drop');
+    else if (dt < 260 && tdy < -50 && Math.abs(tdy) > 2 * Math.abs(tdx)) act('hold');
+    gest = null;
+  });
+  boardCv.addEventListener('pointercancel', () => { gest = null; });
+
+  // ---------- resting state ----------
+  board = sampleBoard();
+  queue = ['T', 'S', 'I'];
+  holdT = 'L'; canHold = true; score = 0; lines = 0; level = 1; combo = -1;
+  showOverlay('Strata',
+    'Drop stone blocks into the well. Fill a row to clear it and dig down through the ages.',
+    'Start digging',
+    best ? 'Best: ' + best.toLocaleString('en-US') : 'Ten lines takes you one era deeper.');
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

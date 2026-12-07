@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and put in your own project ID.
+project_id      = "your-gcp-project-id"
+region          = "us-central1"
+bucket_location = "US"
+project_name    = "strata"
+
+# Set to true to put a global load balancer + Cloud CDN in front of the bucket.
+# Costs money every hour it exists - destroy it when you're done.
+enable_cdn_load_balancer = false

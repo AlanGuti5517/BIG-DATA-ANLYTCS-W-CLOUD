@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and edit if you want different values.
+aws_region             = "us-east-1"
+project_name           = "strata"
+cloudfront_price_class = "PriceClass_100"
